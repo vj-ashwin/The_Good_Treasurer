@@ -10,6 +10,7 @@ import ExpensesPanel from '../components/ExpensesPanel'
 import HistoryPanel from '../components/HistoryPanel'
 import PeoplePanel from '../components/PeoplePanel'
 import ReportPanel from '../components/ReportPanel'
+import TripSummary from '../components/TripSummary'
 import { CheckIcon, ChartIcon, ClockIcon, PencilIcon, ReceiptIcon, UsersIcon, CloseIcon } from '../components/icons'
 import { db } from '../lib/firebase'
 import {
@@ -66,7 +67,7 @@ function TripView({ uid, tripId }: { uid: string; tripId: string }) {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[60rem]">
         <ErrorNotice message={error} />
       </div>
     )
@@ -75,19 +76,27 @@ function TripView({ uid, tripId }: { uid: string; tripId: string }) {
   if (notFound || !trip) return <TripNotFound />
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-[60rem]">
       <header>
-        <p className="text-xs font-semibold tracking-wide text-brand-600 uppercase dark:text-brand-300">Trip</p>
         <TripName uid={uid} tripId={tripId} name={trip.name} onRenamed={refresh} />
-        <p className="mt-2 text-sm text-slate-500">
-          Created {formatTimestamp(trip.createdAt)} · INR
+        <p className="text-sm text-slate-500">
+          Created {formatTimestamp(trip.createdAt)}
+          {peopleLoading
+            ? ''
+            : ` · ${String(people.length)} ${people.length === 1 ? 'person' : 'people'}`}
         </p>
       </header>
+
+      <TripSummary
+        expenses={expenses}
+        people={people}
+        loading={expensesLoading || peopleLoading || expensesError !== null}
+      />
 
       <div
         role="tablist"
         aria-label="Trip sections"
-        className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-card p-1 shadow-sm sm:flex"
+        className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-card p-1 shadow-sm sm:flex"
       >
         {TABS.map(({ id, label, Icon }) => {
           const selected = tab === id
@@ -100,13 +109,13 @@ function TripView({ uid, tripId }: { uid: string; tripId: string }) {
               aria-selected={selected}
               aria-controls={`panel-${id}`}
               onClick={() => setTab(id)}
-              className={`inline-flex min-h-[2.75rem] flex-1 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none sm:px-3 ${
+              className={`inline-flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs sm:flex-row sm:gap-2 sm:text-sm font-medium transition focus:ring-2 focus:ring-brand-500 focus:outline-none sm:px-3 ${
                 selected
                   ? 'bg-brand-50 text-brand-700 dark:text-brand-100'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-800'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5 sm:h-4 sm:w-4" />
               {label}
             </button>
           )
@@ -117,7 +126,7 @@ function TripView({ uid, tripId }: { uid: string; tripId: string }) {
         role="tabpanel"
         id={`panel-${tab}`}
         aria-labelledby={`tab-${tab}`}
-        className="mt-5"
+        className="mt-4"
       >
         {tab === 'expenses' ? (
           <ExpensesPanel
@@ -152,8 +161,7 @@ function TripView({ uid, tripId }: { uid: string; tripId: string }) {
 
 /**
  * The trip name as a click-to-rename control, the way NotebookLM treats a
- * notebook title: the visible name itself is the affordance, with a pencil
- * that appears on hover and focus. Editing is inline — Enter saves, Escape
+ * notebook title: the name and its pencil are one button. Editing is inline — Enter saves, Escape
  * cancels — and a successful save refreshes the header.
  */
 function TripName({
@@ -198,7 +206,7 @@ function TripName({
 
   if (!editing) {
     return (
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
         <button
           type="button"
           onClick={() => {
@@ -206,10 +214,10 @@ function TripName({
             setError(null)
           }}
           title="Rename trip"
-          className="-mx-1 group inline-flex max-w-full items-center gap-2 rounded-lg px-1 py-1 text-left text-slate-900 transition hover:bg-slate-100 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+          className="-mx-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-1 py-1 text-left text-slate-900 transition hover:bg-slate-100 focus:ring-2 focus:ring-brand-500 focus:outline-none"
         >
-          <span className="break-words">{name}</span>
-          <PencilIcon className="h-4 w-4 shrink-0 self-center text-slate-400 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+          <span className="min-w-0 break-words">{name}</span>
+          <PencilIcon className="h-4 w-4 shrink-0 self-center text-slate-400" />
           <span className="sr-only">Rename trip</span>
         </button>
       </h1>
@@ -258,7 +266,7 @@ function TripName({
 
 function TripSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl" aria-hidden="true">
+    <div className="mx-auto max-w-[60rem]" aria-hidden="true">
       <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
       <div className="mt-3 h-8 w-64 animate-pulse rounded bg-slate-200" />
       <div className="mt-3 h-4 w-48 animate-pulse rounded bg-slate-100" />
