@@ -100,7 +100,7 @@ export default function CreateTripDialog({ uid, onClose }: { uid: string; onClos
         if (event.target === event.currentTarget) onClose()
       }}
       aria-labelledby="create-trip-title"
-      className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-2xl border border-slate-200 bg-card p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/40"
+      className="sheet"
     >
       <form onSubmit={(event) => void handleSubmit(event)} className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
@@ -188,7 +188,7 @@ export default function CreateTripDialog({ uid, onClose }: { uid: string; onClos
           </fieldset>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex shrink-0 gap-2 border-t border-slate-200 px-5 py-4 sm:justify-end">
           <button
             type="button"
             onClick={onClose}

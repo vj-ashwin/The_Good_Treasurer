@@ -31,9 +31,8 @@ interface AppShellProps {
   children: ReactNode | ((openCreateTrip: () => void) => ReactNode)
 }
 
-/** Small icon button that flips the colour theme. Used on the mobile top bar. */
-function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme()
+/** Flips the colour theme. AppShell owns the state so both copies stay in step. */
+function ThemeToggle({ theme, toggleTheme }: ReturnType<typeof useTheme>) {
   return (
     <button
       type="button"
@@ -60,6 +59,7 @@ export default function AppShell({
   children,
 }: AppShellProps) {
   const { trips, loading, error } = useTrips(user.uid)
+  const themeState = useTheme()
   const [creating, setCreating] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
@@ -123,7 +123,7 @@ export default function AppShell({
                   }`}
                 >
                   <LuggageIcon
-                    className={`h-4 w-4 shrink-0 ${selected ? 'text-brand-600' : 'text-slate-400'}`}
+                    className={`h-4 w-4 shrink-0 ${selected ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400'}`}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{trip.name}</span>
@@ -168,13 +168,13 @@ export default function AppShell({
             The Good Treasurer
           </span>
         </Link>
-        <ThemeToggle />
+        <ThemeToggle {...themeState} />
       </header>
 
       {/* Drawer backdrop */}
       {drawerOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
@@ -186,8 +186,8 @@ export default function AppShell({
         // `inert` keeps the closed drawer out of the tab order entirely.
         inert={!drawerOpen}
         aria-hidden={!drawerOpen}
-        className={`fixed inset-y-0 left-0 z-50 flex w-80 max-w-[85vw] flex-col bg-card shadow-xl transition-transform duration-200 ease-out lg:hidden ${
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 flex w-80 max-w-[85vw] flex-col bg-card transition-transform duration-200 ease-out lg:hidden ${
+          drawerOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
         }`}
       >
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-3">
@@ -256,8 +256,7 @@ export default function AppShell({
       </div>
 
       {/*
-        Desktop sidebar: unchanged layout, hidden on phones where the drawer
-        replaces it.
+        Desktop sidebar, hidden on phones where the drawer replaces it.
       */}
       <aside className="hidden flex-col border-r border-slate-200 bg-card lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div className="flex items-center justify-between gap-3 px-4 py-4">
@@ -270,15 +269,7 @@ export default function AppShell({
               The Good Treasurer
             </span>
           </Link>
-          <button
-            type="button"
-            onClick={() => void onSignOut()}
-            title="Sign out"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none"
-          >
-            <LogoutIcon />
-            <span className="sr-only">Sign out</span>
-          </button>
+          <ThemeToggle {...themeState} />
         </div>
 
         <div className="px-4 pb-4">
@@ -307,15 +298,26 @@ export default function AppShell({
           {error ? <ErrorNotice message={error} className="mx-3 mb-3" /> : null}
         </div>
 
-        <div className="border-t border-slate-200 px-4 py-3">
-          <p className="truncate text-sm font-medium text-slate-800">
-            {user.displayName || 'Treasurer'}
-          </p>
-          <p className="truncate text-xs text-slate-500">{user.email}</p>
+        <div className="flex items-center gap-2 border-t border-slate-200 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-slate-800">
+              {user.displayName || 'Treasurer'}
+            </p>
+            <p className="truncate text-xs text-slate-500">{user.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            title="Sign out"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+          >
+            <LogoutIcon />
+            <span className="sr-only">Sign out</span>
+          </button>
         </div>
       </aside>
 
-      <main className="min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-10">
+      <main className="min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
         {typeof children === 'function' ? children(() => setCreating(true)) : children}
       </main>
 

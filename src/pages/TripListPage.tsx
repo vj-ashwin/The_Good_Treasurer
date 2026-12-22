@@ -11,7 +11,7 @@ export default function TripListPage() {
   return (
     <AppShell user={user} onSignOut={signOutUser}>
       {(openCreateTrip) => (
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-[60rem]">
           <p className="mt-2 text-xs font-semibold tracking-wide text-brand-600 uppercase dark:text-brand-300">
             Trip ledger
           </p>
@@ -19,13 +19,14 @@ export default function TripListPage() {
             Pick a trip, or start a new one
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-            Every trip keeps its own people, expenses and settlement. The sidebar lists them
-            newest first and keeps working from this device when you are offline.
+            Each trip has its own people, expenses and settlement.
+            <span className="lg:hidden"> Open the menu to see your trips.</span>
+            <span className="hidden lg:inline"> Your trips are listed on the left.</span>
           </p>
 
           <section className="mt-8 rounded-2xl border border-slate-200 bg-card p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:text-brand-200">
                 <LuggageIcon className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -37,7 +38,7 @@ export default function TripListPage() {
                 <button
                   type="button"
                   onClick={openCreateTrip}
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none"
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none"
                 >
                   <PlusIcon />
                   New trip
