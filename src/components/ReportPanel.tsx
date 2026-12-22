@@ -138,12 +138,12 @@ export default function ReportPanel({
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">Settlement report</h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              Recalculates from the live expenses. Nothing is locked.
+              Updates whenever an expense changes.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              PNG area
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <label className="col-span-3 inline-flex items-center justify-between gap-2 text-xs text-slate-500">
+              Image area
               <select
                 value={pngScope}
                 onChange={(event) => setPngScope(event.target.value as PngScope)}
@@ -158,7 +158,7 @@ export default function ReportPanel({
               type="button"
               onClick={() => void handlePdf()}
               disabled={!canExport || busy !== null}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               <DownloadIcon className="h-3.5 w-3.5" />
               {busy === 'pdf' ? 'Preparing…' : 'PDF'}
@@ -167,19 +167,19 @@ export default function ReportPanel({
               type="button"
               onClick={() => void handlePng()}
               disabled={!canExport || busy !== null}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-card px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-card px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               <DownloadIcon className="h-3.5 w-3.5" />
-              {busy === 'png' ? 'Preparing…' : 'PNG'}
+              {busy === 'png' ? 'Preparing…' : 'Image'}
             </button>
             <button
               type="button"
               onClick={() => void handleBackup()}
               disabled={!canBackup || busy !== null}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-card px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-card px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               <DownloadIcon className="h-3.5 w-3.5" />
-              {busy === 'backup' ? 'Preparing…' : 'JSON backup'}
+              {busy === 'backup' ? 'Preparing…' : 'Backup'}
             </button>
           </div>
         </div>
@@ -216,7 +216,7 @@ export default function ReportPanel({
             </p>
             <h3 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{tripName}</h3>
             <p className="mt-1 text-sm text-slate-500">
-              Settlement report · INR · {report.liveExpenseCount} live expense
+              Settlement report · INR · {report.liveExpenseCount} expense
               {report.liveExpenseCount === 1 ? '' : 's'}
             </p>
 
@@ -262,6 +262,45 @@ export default function ReportPanel({
                 Transfers are omitted rather than inventing money.
               </p>
             ) : null}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-sm font-semibold text-slate-900">Who pays whom</h3>
+            {report.transfers.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500">
+                {report.differencePaise === 0
+                  ? 'No transfers needed.'
+                  : 'Transfers are unavailable until the balances add up.'}
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-slate-100">
+                {report.transfers.map((transfer, index) => (
+                  <li
+                    key={`${transfer.from}-${transfer.to}-${String(index)}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                  >
+                    <span className="text-slate-700">
+                      <span className="font-medium text-slate-900">
+                        {nameOf(report, transfer.from)}
+                      </span>
+                      <span className="ml-1 font-mono text-[10px] text-slate-400">
+                        {shortId(transfer.from)}
+                      </span>
+                      <span className="mx-1.5 text-slate-400">pays</span>
+                      <span className="font-medium text-slate-900">
+                        {nameOf(report, transfer.to)}
+                      </span>
+                      <span className="ml-1 font-mono text-[10px] text-slate-400">
+                        {shortId(transfer.to)}
+                      </span>
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {rupee(transfer.amountPaise)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -315,45 +354,6 @@ export default function ReportPanel({
                 </tbody>
               </table>
             </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-900">Who pays whom</h3>
-            {report.transfers.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
-                {report.differencePaise === 0
-                  ? 'No transfers needed.'
-                  : 'Transfers are unavailable until the balances add up.'}
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-slate-100">
-                {report.transfers.map((transfer, index) => (
-                  <li
-                    key={`${transfer.from}-${transfer.to}-${String(index)}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-                  >
-                    <span className="text-slate-700">
-                      <span className="font-medium text-slate-900">
-                        {nameOf(report, transfer.from)}
-                      </span>
-                      <span className="ml-1 font-mono text-[10px] text-slate-400">
-                        {shortId(transfer.from)}
-                      </span>
-                      <span className="mx-1.5 text-slate-400">pays</span>
-                      <span className="font-medium text-slate-900">
-                        {nameOf(report, transfer.to)}
-                      </span>
-                      <span className="ml-1 font-mono text-[10px] text-slate-400">
-                        {shortId(transfer.to)}
-                      </span>
-                    </span>
-                    <span className="font-semibold text-slate-900">
-                      {rupee(transfer.amountPaise)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

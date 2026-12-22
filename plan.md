@@ -1,6 +1,6 @@
 # UI improvement plan
 
-Branch: `ui-improvement` · Status: **awaiting approval**
+Branch: `ui-improvement` · Status: **implemented, ready for review**
 
 Goal: make the trip screen quicker to read and use on phones and PCs, without
 changing how money is calculated or stored.
@@ -91,15 +91,16 @@ Each step is a separate commit, so any one can be reverted.
 
 ## Done when
 
-- [ ] At 390×844, at least two full expenses show before scrolling.
-- [ ] At 1440×900, at least five full expenses show before scrolling.
-- [ ] No sideways scrolling at 320, 390, 768 or 1440px.
-- [ ] Phone controls are at least 44px high.
-- [ ] Dialogs are centred on PC and full width on phones.
-- [ ] A 50-character name stays readable at 320px.
-- [ ] Every screen is checked in Edge, in light and dark.
-- [ ] Add, edit, delete, restore, filter and rename are checked on the QA trip.
-- [ ] `npm run lint`, `npm test` and `npm run build` pass.
+- [x] At 390×844, at least two full expenses show before scrolling.
+- [x] At 1440×900, at least five full expenses show before scrolling.
+- [x] No sideways scrolling at 320, 390, 768 or 1440px.
+- [x] Phone controls are at least 44px high.
+- [x] Dialogs are centred on PC and full width on phones.
+- [x] A 50-character name stays readable at 320px.
+- [x] The trip, home and dialog screens are checked in Edge, in light and dark.
+- [ ] The sign-in screen and the export downloads are checked by hand.
+- [x] Add, edit, delete, restore, filter and rename are checked on the QA trip.
+- [x] `npm run lint`, `npm test` and `npm run build` pass.
 
 ## Outside this branch
 

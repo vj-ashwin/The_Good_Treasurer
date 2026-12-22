@@ -10,7 +10,7 @@ import {
   PERSON_NAME_MAX,
 } from '../lib/firestore'
 import ErrorNotice from './ErrorNotice'
-import { PencilIcon, PlusIcon, UsersIcon } from './icons'
+import { PencilIcon, PlusIcon, TrashIcon, UsersIcon } from './icons'
 
 function initials(name: string): string {
   const letters = name
@@ -119,7 +119,7 @@ export default function PeoplePanel({ uid, tripId }: { uid: string; tripId: stri
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 bg-card p-4 shadow-sm sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export default function PeoplePanel({ uid, tripId }: { uid: string; tripId: stri
           </span>
         </div>
 
-        <form onSubmit={(event) => void handleSubmit(event)} className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={(event) => void handleSubmit(event)} className="mt-3 flex gap-2">
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -229,30 +229,33 @@ export default function PeoplePanel({ uid, tripId }: { uid: string; tripId: stri
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:text-brand-100">
                     {initials(person.name)}
                   </span>
-                  <span className="min-w-0 flex-1 break-words text-sm font-medium text-slate-800">
-                    {person.name}
-                  </span>
-                  {person.isOrganizer ? (
-                    <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-100">
-                      Organiser
-                    </span>
-                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium break-words text-slate-800">{person.name}</p>
+                    {person.isOrganizer ? (
+                      <p className="text-xs text-brand-700 dark:text-brand-200">Organiser</p>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     onClick={() => startRename(person.id, person.name)}
                     disabled={renameBusy || pendingId !== null}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-card px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label={`Edit ${person.name}`}
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-card sm:px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <PencilIcon className="h-3.5 w-3.5" />
-                    Edit
+                    <PencilIcon />
+                    <span className="hidden sm:inline">Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleRemove(person.id)}
                     disabled={pendingId === person.id || renamingId !== null}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-slate-300 bg-card px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label={`Remove ${person.name}`}
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-card sm:px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {pendingId === person.id ? 'Removing…' : 'Remove'}
+                    <TrashIcon />
+                    <span className="hidden sm:inline">
+                      {pendingId === person.id ? 'Removing…' : 'Remove'}
+                    </span>
                   </button>
                 </div>
               )}

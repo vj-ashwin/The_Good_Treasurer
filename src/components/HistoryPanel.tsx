@@ -28,6 +28,20 @@ const ACTION_TONE: Record<HistoryAction, string> = {
   restore: 'bg-brand-50 text-brand-700 dark:text-brand-100',
 }
 
+const FIELD_LABEL: Record<string, string | undefined> = {
+  payerId: 'who paid',
+  participants: 'people',
+  baseAmountPaise: 'amount',
+  totalPaise: 'total',
+  gstAmountPaise: 'GST',
+  gstBps: 'GST',
+  gstParts: 'GST',
+  serviceChargeAmountPaise: 'service charge',
+  serviceChargeBps: 'service charge',
+  lineItems: 'items',
+  shares: 'split',
+}
+
 /** The title recorded with the entry, so a vanished expense still has a name. */
 function snapshotTitle(entry: HistoryEntry): string | null {
   for (const snapshot of [entry.after, entry.before]) {
@@ -42,7 +56,8 @@ function describeChange(entry: HistoryEntry): string {
   if (entry.action === 'delete') return 'Removed the expense from totals. It can be restored.'
   if (entry.action === 'restore') return 'Brought the expense back into totals.'
   if (entry.changedFields.length === 0) return 'Changed the expense.'
-  return `Changed ${entry.changedFields.join(', ')}.`
+  const labels = new Set(entry.changedFields.map((field) => FIELD_LABEL[field] ?? field))
+  return `Changed ${[...labels].join(', ')}.`
 }
 
 /**
@@ -107,13 +122,11 @@ export default function HistoryPanel({
   }
 
   return (
-    <div className="space-y-5">
-      <section className="rounded-2xl border border-slate-200 bg-card p-4 shadow-sm sm:p-5">
+    <div className="space-y-4">
+      <div className="px-1">
         <h2 className="text-base font-semibold text-slate-900">History</h2>
-        <p className="mt-0.5 text-sm text-slate-500">
-          Every change recorded for this trip, newest first. Entries cannot be edited or removed.
-        </p>
-      </section>
+        <p className="mt-0.5 text-sm text-slate-500">Every change to this trip, newest first.</p>
+      </div>
 
       {error ? <ErrorNotice message={error} /> : null}
       {actionError ? <ErrorNotice message={actionError} /> : null}
@@ -155,7 +168,7 @@ export default function HistoryPanel({
             const busy = pendingId === entry.id
 
             return (
-              <li key={entry.id} className="px-4 py-4 sm:px-5">
+              <li key={entry.id} className="px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
