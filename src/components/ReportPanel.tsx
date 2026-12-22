@@ -28,6 +28,18 @@ function nameOf(report: TripReport, personId: string): string {
   return report.people.find((person) => person.personId === personId)?.name ?? 'Removed person'
 }
 
+/** A short id, shown only when two people in the report share a name. */
+function SameNameTag({ report, personId }: { report: TripReport; personId: string }) {
+  const name = nameOf(report, personId)
+  const matches = report.people.filter((person) => nameOf(report, person.personId) === name)
+  if (matches.length < 2) return null
+  return (
+    <span className="ml-1 font-mono text-[10px] font-normal text-slate-400">
+      {shortId(personId)}
+    </span>
+  )
+}
+
 function netLabel(netPaise: number): string {
   if (netPaise === 0) return 'Settled'
   return `${netPaise > 0 ? 'Gets' : 'Owes'} ${rupee(Math.abs(netPaise))}`
@@ -283,16 +295,12 @@ export default function ReportPanel({
                       <span className="font-medium text-slate-900">
                         {nameOf(report, transfer.from)}
                       </span>
-                      <span className="ml-1 font-mono text-[10px] text-slate-400">
-                        {shortId(transfer.from)}
-                      </span>
+                      <SameNameTag report={report} personId={transfer.from} />
                       <span className="mx-1.5 text-slate-400">pays</span>
                       <span className="font-medium text-slate-900">
                         {nameOf(report, transfer.to)}
                       </span>
-                      <span className="ml-1 font-mono text-[10px] text-slate-400">
-                        {shortId(transfer.to)}
-                      </span>
+                      <SameNameTag report={report} personId={transfer.to} />
                     </span>
                     <span className="font-semibold text-slate-900">
                       {rupee(transfer.amountPaise)}
@@ -328,9 +336,7 @@ export default function ReportPanel({
                     <tr key={person.personId}>
                       <th scope="row" className="px-5 py-2.5 text-left font-medium text-slate-800">
                         {person.name ?? 'Removed person'}
-                        <span className="ml-1.5 font-mono text-[10px] font-normal text-slate-400">
-                          {shortId(person.personId)}
-                        </span>
+                        <SameNameTag report={report} personId={person.personId} />
                       </th>
                       <td className="px-3 py-2.5 text-right text-slate-600">
                         {rupee(person.paidPaise)}
