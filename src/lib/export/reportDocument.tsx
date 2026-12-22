@@ -140,6 +140,13 @@ function nameOf(report: TripReport, personId: string): string {
   return report.people.find((person) => person.personId === personId)?.name ?? 'Removed person'
 }
 
+/** A short id, returned only when two people in the report share a name. */
+function sameNameId(report: TripReport, personId: string): string | null {
+  const name = nameOf(report, personId)
+  const matches = report.people.filter((person) => nameOf(report, person.personId) === name)
+  return matches.length > 1 ? personId.slice(0, 8) : null
+}
+
 function netLabel(netPaise: number): string {
   if (netPaise === 0) return 'Settled'
   return `${netPaise > 0 ? 'Gets' : 'Owes'} ${pdfMoney(Math.abs(netPaise))}`
@@ -199,7 +206,9 @@ export function ReportDocument({ report, meta }: { report: TripReport; meta: Rep
             <View key={person.personId} style={styles.row} wrap={false}>
               <View style={styles.nameCell}>
                 <Text style={styles.bold}>{person.name ?? 'Removed person'}</Text>
-                <Text style={styles.idText}>{person.personId}</Text>
+                {sameNameId(report, person.personId) !== null ? (
+                  <Text style={styles.idText}>{sameNameId(report, person.personId)}</Text>
+                ) : null}
               </View>
               <Text style={styles.amountCell}>{pdfMoney(person.paidPaise)}</Text>
               <Text style={styles.amountCell}>{pdfMoney(person.sharePaise)}</Text>
@@ -221,10 +230,14 @@ export function ReportDocument({ report, meta }: { report: TripReport; meta: Rep
               >
                 <Text style={styles.nameCell}>
                   <Text style={styles.bold}>{nameOf(report, transfer.from)}</Text>
-                  <Text style={styles.idText}> ({transfer.from})</Text>
+                  {sameNameId(report, transfer.from) !== null ? (
+                    <Text style={styles.idText}> ({sameNameId(report, transfer.from)})</Text>
+                  ) : null}
                   <Text>{' pays '}</Text>
                   <Text style={styles.bold}>{nameOf(report, transfer.to)}</Text>
-                  <Text style={styles.idText}> ({transfer.to})</Text>
+                  {sameNameId(report, transfer.to) !== null ? (
+                    <Text style={styles.idText}> ({sameNameId(report, transfer.to)})</Text>
+                  ) : null}
                 </Text>
                 <Text style={[styles.amountCell, styles.bold]}>
                   {pdfMoney(transfer.amountPaise)}
