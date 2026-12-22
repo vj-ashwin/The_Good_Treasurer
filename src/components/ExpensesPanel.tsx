@@ -32,7 +32,23 @@ import {
   type SplitMode,
 } from '../lib/money'
 import ErrorNotice from './ErrorNotice'
-import { CloseIcon, PlusIcon, ReceiptIcon } from './icons'
+import {
+  CategoryIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  FilterIcon,
+  PlusIcon,
+  ReceiptIcon,
+  SearchIcon,
+  TrashIcon,
+} from './icons'
+
+const FIELD =
+  'min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-card px-3 py-2 text-base font-normal text-slate-900 shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm'
+
+/** Desktop only: phones use the floating button. */
+const ADD_BUTTON =
+  'hidden min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex'
 
 /** Suggestions only: the category is free text (PRD "expense categories"). */
 const DEFAULT_CATEGORIES = ['Food', 'Transport', 'Stay', 'Shopping', 'Activities', 'Other'] as const
@@ -97,6 +113,7 @@ export default function ExpensesPanel({
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [payerFilter, setPayerFilter] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const liveCount = expenses.filter((expense) => expense.deletedAt === null).length
   const categories = expenseCategories(expenses)
@@ -133,39 +150,22 @@ export default function ExpensesPanel({
     setSort('date-desc')
   }
 
-  return (
-    <div className="space-y-5 pb-20 sm:pb-0">
-      <section className="rounded-2xl border border-slate-200 bg-card p-4 shadow-sm sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900">Expenses</h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Record what was paid and how it is split, in paise.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDialog({ expense: null })}
-            disabled={people.length === 0}
-            className="hidden items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
-          >
-            <PlusIcon className="h-3.5 w-3.5" />
-            Add expense
-          </button>
-        </div>
-        {people.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            Add people to this trip before recording an expense.
-          </p>
-        ) : null}
-      </section>
+  const activeFilterCount = [
+    categoryFilter !== '',
+    payerFilter !== '',
+    sort !== 'date-desc',
+  ].filter(Boolean).length
+  const deletedCount = expenses.length - liveCount
+  const canAdd = people.length > 0
 
+  return (
+    <div className="space-y-4 pb-24 sm:pb-0">
       {/* Extended floating action button: the primary mobile action. */}
       <button
         type="button"
         onClick={() => setDialog({ expense: null })}
-        disabled={people.length === 0}
-        className="fixed bottom-6 right-4 z-30 inline-flex h-14 items-center gap-2 rounded-full bg-brand-600 px-5 text-base font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
+        disabled={!canAdd}
+        className="fixed right-4 bottom-6 z-20 inline-flex h-14 items-center gap-2 rounded-full bg-brand-600 px-5 text-base font-semibold text-white shadow-lg transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
       >
         <PlusIcon className="h-5 w-5" />
         Add expense
@@ -176,112 +176,147 @@ export default function ExpensesPanel({
 
       {loading ? (
         <div className="space-y-2" aria-hidden="true">
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
         </div>
       ) : null}
 
       {!loading && expenses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-card px-6 py-12 text-center">
-          <ReceiptIcon className="mx-auto h-6 w-6 text-slate-300" />
+          <ReceiptIcon className="mx-auto h-6 w-6 text-slate-400" />
           <p className="mt-2 text-sm font-medium text-slate-700">No expenses yet</p>
           <p className="mt-1 text-sm text-slate-500">
-            Expenses recorded for this trip will appear here with their split.
+            {canAdd
+              ? 'Add the first one to see who owes what.'
+              : 'Add people to this trip before recording an expense.'}
           </p>
+          {canAdd ? (
+            <button
+              type="button"
+              onClick={() => setDialog({ expense: null })}
+              className={`${ADD_BUTTON} mt-4`}
+            >
+              <PlusIcon />
+              Add expense
+            </button>
+          ) : null}
         </div>
       ) : null}
 
-      {!loading && expenses.length > 0 ? (
-        <p className="text-xs text-slate-500">
-          {liveCount} live expense{liveCount === 1 ? '' : 's'}
-          {expenses.length > liveCount
-            ? ` · ${String(expenses.length - liveCount)} deleted (restore from here or History)`
-            : ''}
-          {filtered.length !== expenses.length
-            ? ` · showing ${String(filtered.length)} of ${String(expenses.length)}`
-            : ''}
-        </p>
-      ) : null}
-
       {expenses.length > 0 ? (
-        <section className="rounded-2xl border border-slate-200 bg-card p-4 shadow-sm">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="block text-xs font-medium text-slate-600">
-              Search
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 sm:min-w-48">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Title or category"
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                placeholder="Search expenses"
+                aria-label="Search by title or category"
+                className={`${FIELD} pl-9`}
               />
-            </label>
-            <label className="block text-xs font-medium text-slate-600">
-              Sort
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value as ExpenseSort)}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-              >
-                {(Object.keys(EXPENSE_SORT_LABELS) as ExpenseSort[]).map((value) => (
-                  <option key={value} value={value}>
-                    {EXPENSE_SORT_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-xs font-medium text-slate-600">
-              Category
-              <select
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-              >
-                <option value="">All categories</option>
-                {categories.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-xs font-medium text-slate-600">
-              Paid by
-              <select
-                value={payerFilter}
-                onChange={(event) => setPayerFilter(event.target.value)}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-              >
-                <option value="">Anyone</option>
-                {people.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {filtersActive ? (
+            </div>
             <button
               type="button"
-              onClick={clearFilters}
-              className="mt-3 text-xs font-medium text-brand-700 hover:text-brand-800"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="expense-filters"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-card px-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none sm:hidden"
             >
-              Clear search, filters and sort
+              <FilterIcon />
+              Filters
+              {activeFilterCount > 0 ? (
+                <span className="rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white">
+                  {activeFilterCount}
+                </span>
+              ) : null}
             </button>
+            <button
+              type="button"
+              onClick={() => setDialog({ expense: null })}
+              disabled={!canAdd}
+              className={`${ADD_BUTTON} lg:order-last`}
+            >
+              <PlusIcon />
+              Add expense
+            </button>
+            <div
+              id="expense-filters"
+              className={`${filtersOpen ? 'grid' : 'hidden'} w-full gap-3 rounded-2xl border border-slate-200 bg-card p-4 sm:grid sm:grid-cols-3 sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0 lg:w-auto`}
+            >
+              <label className="block text-xs font-medium text-slate-600">
+                <span className="mb-1 block sm:sr-only">Sort</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as ExpenseSort)}
+                  className={`${FIELD} lg:w-40`}
+                >
+                  {(Object.keys(EXPENSE_SORT_LABELS) as ExpenseSort[]).map((value) => (
+                    <option key={value} value={value}>
+                      {EXPENSE_SORT_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                <span className="mb-1 block sm:sr-only">Category</span>
+                <select
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                  className={`${FIELD} lg:w-40`}
+                >
+                  <option value="">All categories</option>
+                  {categories.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                <span className="mb-1 block sm:sr-only">Paid by</span>
+                <select
+                  value={payerFilter}
+                  onChange={(event) => setPayerFilter(event.target.value)}
+                  className={`${FIELD} lg:w-40`}
+                >
+                  <option value="">Paid by anyone</option>
+                  {people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {filtersActive || deletedCount > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 px-1 text-xs text-slate-500">
+              {filtered.length !== expenses.length ? (
+                <span>
+                  Showing {filtered.length} of {expenses.length}
+                </span>
+              ) : null}
+              {deletedCount > 0 ? <span>{deletedCount} deleted, not in totals</span> : null}
+              {filtersActive ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="min-h-11 font-medium text-brand-700 hover:text-brand-800 sm:min-h-8 dark:text-brand-300"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
           ) : null}
-        </section>
+        </div>
       ) : null}
 
       {expenses.length > 0 && filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-card px-6 py-10 text-center">
           <p className="text-sm font-medium text-slate-700">No expenses match these filters</p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-2 text-sm font-medium text-brand-700 hover:text-brand-800"
-          >
-            Clear them
-          </button>
         </div>
       ) : null}
 
@@ -290,6 +325,7 @@ export default function ExpensesPanel({
           expenses={filtered}
           people={people}
           pendingId={pendingId}
+          groupByDate={sort === 'date-desc' || sort === 'date-asc'}
           onTransition={(expense) => void handleTransition(expense)}
           onEdit={(expense) => setDialog({ expense })}
         />
@@ -318,82 +354,143 @@ function ExpenseList({
   expenses,
   people,
   pendingId,
+  groupByDate,
   onTransition,
   onEdit,
 }: {
   expenses: Expense[]
   people: Person[]
   pendingId: string | null
+  /** Only meaningful when the list is already sorted by date. */
+  groupByDate: boolean
   onTransition: (expense: Expense) => void
   onEdit: (expense: Expense) => void
 }) {
+  const groups: { date: string | null; expenses: Expense[] }[] = []
+  for (const expense of expenses) {
+    const date = groupByDate ? expense.date : null
+    const last = groups.at(-1)
+    if (last && last.date === date) last.expenses.push(expense)
+    else groups.push({ date, expenses: [expense] })
+  }
+
   return (
-    <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-card shadow-sm">
-      {expenses.map((expense) => {
-        const deleted = expense.deletedAt !== null
-        const busy = pendingId === expense.id
-        return (
-          <li key={expense.id} className={`px-4 py-4 sm:px-5 ${deleted ? 'bg-slate-50' : ''}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p
-                  className={`break-words text-sm font-semibold ${
-                    deleted ? 'text-slate-500 line-through' : 'text-slate-900'
-                  }`}
-                >
-                  {expense.title}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {formatDate(expense.date)} · {expense.category} · Paid by{' '}
-                  {personName(people, expense.payerId)}
-                </p>
-                {deleted ? (
-                  <span className="mt-1.5 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    Deleted
-                  </span>
-                ) : null}
-              </div>
-              <div className="shrink-0 text-right">
-                <p className={`text-sm font-semibold ${deleted ? 'text-slate-500' : 'text-slate-900'}`}>
-                  {rupee(expense.totalPaise)}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {expense.participants.length} participant(s)
-                </p>
-                <div className="mt-3 flex flex-wrap justify-end gap-2">
-                  {deleted ? null : (
-                    <button
-                      type="button"
-                      onClick={() => onEdit(expense)}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-card px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none"
-                    >
-                      Edit
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onTransition(expense)}
-                    disabled={busy}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-card px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {busy ? 'Working…' : deleted ? 'Restore' : 'Delete'}
-                  </button>
-                </div>
-              </div>
-            </div>
-            {expense.gstAmountPaise > 0 || expense.serviceChargeAmountPaise > 0 ? (
-              <p className="mt-2 text-xs text-slate-500">
-                Base {rupee(expense.baseAmountPaise)}
-                {expense.gstAmountPaise > 0 ? ` · GST ${rupee(expense.gstAmountPaise)}` : ''}
-                {expense.serviceChargeAmountPaise > 0
-                  ? ` · Service ${rupee(expense.serviceChargeAmountPaise)}`
-                  : ''}
-              </p>
-            ) : null}
-          </li>
-        )
-      })}
-    </ul>
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-card shadow-sm">
+      {groups.map((group) => (
+        <section key={group.date ?? 'all'} className="border-t border-slate-200 first:border-t-0">
+          {group.date !== null ? (
+            <h3 className="bg-slate-50 px-4 py-1 text-xs font-medium text-slate-500 sm:px-5">
+              {formatDate(group.date)}
+            </h3>
+          ) : null}
+          <ul className="divide-y divide-slate-100">
+            {group.expenses.map((expense) => (
+              <ExpenseRow
+                key={expense.id}
+                expense={expense}
+                payer={personName(people, expense.payerId)}
+                showDate={!groupByDate}
+                busy={pendingId === expense.id}
+                onTransition={() => onTransition(expense)}
+                onEdit={() => onEdit(expense)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function ExpenseRow({
+  expense,
+  payer,
+  showDate,
+  busy,
+  onTransition,
+  onEdit,
+}: {
+  expense: Expense
+  payer: string
+  showDate: boolean
+  busy: boolean
+  onTransition: () => void
+  onEdit: () => void
+}) {
+  const deleted = expense.deletedAt !== null
+  const count = expense.participants.length
+  const taxed = expense.gstAmountPaise > 0 || expense.serviceChargeAmountPaise > 0
+
+  const content = (
+    <>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+        <CategoryIcon category={expense.category} className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span
+          className={`block text-sm font-semibold break-words ${
+            deleted ? 'text-slate-500 line-through' : 'text-slate-900'
+          }`}
+        >
+          {expense.title}
+        </span>
+        <span className="mt-0.5 block text-xs break-words text-slate-500">
+          {showDate ? `${formatDate(expense.date)} · ` : ''}
+          {payer} paid · {expense.category}
+        </span>
+        {taxed ? (
+          <span className="mt-0.5 hidden text-xs text-slate-500 sm:block">
+            Base {rupee(expense.baseAmountPaise)}
+            {expense.gstAmountPaise > 0 ? ` · GST ${rupee(expense.gstAmountPaise)}` : ''}
+            {expense.serviceChargeAmountPaise > 0
+              ? ` · Service ${rupee(expense.serviceChargeAmountPaise)}`
+              : ''}
+          </span>
+        ) : null}
+      </span>
+      <span className="shrink-0 text-right">
+        <span
+          className={`block text-sm font-semibold tabular-nums ${
+            deleted ? 'text-slate-500' : 'text-slate-900'
+          }`}
+        >
+          {rupee(expense.totalPaise)}
+        </span>
+        <span className="mt-0.5 block text-xs text-slate-500">
+          {deleted ? 'Deleted' : `${String(count)} ${count === 1 ? 'person' : 'people'}`}
+        </span>
+      </span>
+    </>
+  )
+
+  return (
+    <li className={`flex items-center pr-1 sm:pr-3 ${deleted ? 'bg-slate-50' : ''}`}>
+      {deleted ? (
+        <div className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 pl-4 sm:pl-5">
+          {content}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onEdit}
+          title="Edit expense"
+          className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 pl-4 text-left transition hover:bg-slate-50 focus:ring-2 focus:ring-brand-500 focus:outline-none focus:ring-inset sm:pl-5"
+        >
+          <span className="sr-only">Edit</span>
+          {content}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onTransition}
+        disabled={busy}
+        aria-label={`${deleted ? 'Restore' : 'Delete'} ${expense.title}`}
+        title={deleted ? 'Restore' : 'Delete'}
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {deleted ? busy ? 'Restoring…' : 'Restore' : <TrashIcon className="h-5 w-5" />}
+      </button>
+    </li>
   )
 }
 
@@ -713,6 +810,7 @@ function ExpenseDialog({
   onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const amountRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<Expense | null>(null)
@@ -724,10 +822,14 @@ function ExpenseDialog({
     expense ? formFromInput(expenseToInput(expense), people) : blankForm(people),
   )
 
+  const [taxOpen, setTaxOpen] = useState(form.gstMode !== 'none' || form.scMode !== 'none')
+
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
     if (!dialog.open) dialog.showModal()
+    // A new expense starts at the amount; an edit should not raise the keyboard.
+    if (amountRef.current?.value === '') amountRef.current.focus()
     return () => {
       if (dialog.open) dialog.close()
     }
@@ -900,16 +1002,17 @@ function ExpenseDialog({
       }}
       aria-labelledby="expense-dialog-title"
       aria-describedby="expense-sum-check"
-      className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl flex-col rounded-2xl border border-slate-200 bg-card p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/40"
+      className="sheet"
     >
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 id="expense-dialog-title" className="text-lg font-semibold tracking-tight">
-              {dialogTitle}
-            </h2>
-            <p className="mt-0.5 text-sm text-slate-500">Amounts are stored as integer paise (INR).</p>
-          </div>
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 py-2 pr-3 pl-5">
+          <h2 id="expense-dialog-title" className="text-lg font-semibold tracking-tight">
+            {dialogTitle}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -920,7 +1023,7 @@ function ExpenseDialog({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {submitError ? <ErrorNotice message={submitError} /> : null}
 
           {conflict ? (
@@ -951,53 +1054,39 @@ function ExpenseDialog({
             </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-              Title
+          {form.mode !== 'itemized' ? (
+            <label className="block text-sm font-medium text-slate-700">
+              Amount before tax (₹)
               <input
-                value={form.title}
-                onChange={(event) => patch({ title: event.target.value })}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                placeholder="Dinner"
+                ref={amountRef}
+                value={form.amount}
+                onChange={(event) => patch({ amount: event.target.value })}
+                inputMode="decimal"
+                placeholder="0.00"
                 autoComplete="off"
-                autoFocus
+                className="mt-1.5 min-h-14 w-full rounded-lg border border-slate-300 bg-card px-3 text-2xl font-semibold tabular-nums shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
               />
             </label>
+          ) : null}
 
-            <label className="block text-sm font-medium text-slate-700">
-              Date
-              <input
-                type="date"
-                value={form.date}
-                max={todayIso()}
-                onChange={(event) => patch({ date: event.target.value })}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-              />
-            </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Title
+            <input
+              value={form.title}
+              onChange={(event) => patch({ title: event.target.value })}
+              className={`${FIELD} mt-1.5`}
+              placeholder="Dinner"
+              autoComplete="off"
+            />
+          </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Category
-              <input
-                value={form.category}
-                onChange={(event) => patch({ category: event.target.value })}
-                list="expense-category-suggestions"
-                placeholder="Food"
-                autoComplete="off"
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-              />
-              <datalist id="expense-category-suggestions">
-                {categories.map((option) => (
-                  <option key={option} value={option} />
-                ))}
-              </datalist>
-            </label>
-
-            <label className="block text-sm font-medium text-slate-700">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block min-w-0 text-sm font-medium text-slate-700">
               Paid by
               <select
                 value={payerId}
                 onChange={(event) => patch({ payerId: event.target.value })}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                className={`${FIELD} mt-1.5`}
               >
                 {people.map((person) => (
                   <option key={person.id} value={person.id}>
@@ -1007,34 +1096,219 @@ function ExpenseDialog({
               </select>
             </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Split mode
+            <label className="block min-w-0 text-sm font-medium text-slate-700">
+              Split
               <select
                 value={form.mode}
                 onChange={(event) => setMode(event.target.value as SplitMode)}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                className={`${FIELD} mt-1.5`}
               >
-                <option value="equal">Equal</option>
+                <option value="equal">Equally</option>
                 <option value="exact">Exact amounts</option>
-                <option value="itemized">Itemized</option>
+                <option value="itemized">By item</option>
               </select>
             </label>
           </div>
 
           {form.mode !== 'itemized' ? (
-            <label className="block text-sm font-medium text-slate-700">
-              Base amount (₹)
-              <input
-                value={form.amount}
-                onChange={(event) => patch({ amount: event.target.value })}
-                inputMode="decimal"
-                placeholder="0.00"
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm sm:max-w-xs"
-              />
-            </label>
+            <fieldset>
+              <legend className="text-sm font-medium text-slate-700">Split between</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {people.map((person) => (
+                  <PersonChip
+                    key={person.id}
+                    name={person.name}
+                    checked={selected.includes(person.id)}
+                    onChange={() => toggleSelected(person.id)}
+                  />
+                ))}
+              </div>
+            </fieldset>
           ) : null}
 
-          <div className="space-y-3">
+          {form.mode === 'exact' ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-slate-700">Exact share per participant (₹)</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {selected.map((id) => (
+                  <label key={id} className="block text-sm text-slate-700">
+                    {personName(people, id)}
+                    <input
+                      value={form.exactAmounts[id] ?? ''}
+                      onChange={(event) =>
+                        patch({
+                          exactAmounts: { ...form.exactAmounts, [id]: event.target.value },
+                        })
+                      }
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500">
+                Entered shares total: {exactEnteredTotal === null ? '—' : rupee(exactEnteredTotal)}
+                {requiredTotalPaise === null ? '' : ` · Bill total: ${rupee(requiredTotalPaise)}`}
+              </p>
+            </div>
+          ) : null}
+
+          {form.mode === 'itemized' ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-700">Line items</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((current) => ({
+                      ...current,
+                      lines: [
+                        ...current.lines,
+                        {
+                          description: '',
+                          amount: '',
+                          consumerIds: people.map((p) => p.id),
+                          gstPercent: '',
+                          scPercent: '',
+                        },
+                      ],
+                    }))
+                  }
+                  className="min-h-11 px-2 text-sm font-medium text-brand-700 hover:text-brand-800 dark:text-brand-300"
+                >
+                  + Add line
+                </button>
+              </div>
+              {lines.map((line, index) => (
+                <div key={index} className="rounded-xl border border-slate-200 p-3">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
+                    <input
+                      value={line.description}
+                      onChange={(event) => updateLine(index, { description: event.target.value })}
+                      placeholder={`Item ${String(index + 1)}`}
+                      aria-label={`Line item ${String(index + 1)} description`}
+                      className="rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                    />
+                    <input
+                      value={line.amount}
+                      onChange={(event) => updateLine(index, { amount: event.target.value })}
+                      inputMode="decimal"
+                      placeholder="₹ amount"
+                      aria-label={`Line item ${String(index + 1)} amount`}
+                      className="rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          lines:
+                            current.lines.length === 1
+                              ? current.lines
+                              : current.lines.filter((_, at) => at !== index),
+                        }))
+                      }
+                      disabled={lines.length === 1}
+                      className="min-h-11 rounded-lg px-3 text-sm font-medium text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs font-medium text-slate-600">
+                      GST % (optional)
+                      <input
+                        value={line.gstPercent}
+                        onChange={(event) => updateLine(index, { gstPercent: event.target.value })}
+                        inputMode="decimal"
+                        placeholder="Bill rate"
+                        aria-label={`Line item ${String(index + 1)} GST percentage`}
+                        className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-slate-600">
+                      Service % (optional)
+                      <input
+                        value={line.scPercent}
+                        onChange={(event) => updateLine(index, { scPercent: event.target.value })}
+                        inputMode="decimal"
+                        placeholder="Bill rate"
+                        aria-label={`Line item ${String(index + 1)} service-charge percentage`}
+                        className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
+                      />
+                    </label>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-xs font-medium text-slate-600">Shared by</p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {people.map((person) => {
+                        const checked = line.consumerIds.includes(person.id)
+                        return (
+                          <PersonChip
+                            key={person.id}
+                            name={person.name}
+                            checked={checked}
+                            onChange={() => toggleLineConsumer(index, person.id)}
+                          />
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-slate-500">
+                Items total before tax: {lineBasePaise === null ? '—' : rupee(lineBasePaise)}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block min-w-0 text-sm font-medium text-slate-700">
+              Date
+              <input
+                type="date"
+                value={form.date}
+                max={todayIso()}
+                onChange={(event) => patch({ date: event.target.value })}
+                className={`${FIELD} mt-1.5`}
+              />
+            </label>
+
+            <label className="block min-w-0 text-sm font-medium text-slate-700">
+              Category
+              <input
+                value={form.category}
+                onChange={(event) => patch({ category: event.target.value })}
+                list="expense-category-suggestions"
+                placeholder="Food"
+                autoComplete="off"
+                className={`${FIELD} mt-1.5`}
+              />
+              <datalist id="expense-category-suggestions">
+                {categories.map((option) => (
+                  <option key={option} value={option} />
+                ))}
+              </datalist>
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setTaxOpen((open) => !open)}
+              aria-expanded={taxOpen}
+              aria-controls="expense-taxes"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm font-medium text-slate-700 focus:ring-2 focus:ring-brand-500 focus:outline-none"
+            >
+              Taxes and charges
+              <span className="flex items-center gap-2 text-xs font-normal text-slate-500">
+                {form.gstMode === 'none' && form.scMode === 'none' ? 'None' : 'Added'}
+                <ChevronDownIcon className={`h-4 w-4 ${taxOpen ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            {taxOpen ? (
+              <div id="expense-taxes" className="space-y-4 border-t border-slate-200 p-3">
             <TaxFields
               label="GST"
               mode={form.gstMode}
@@ -1097,179 +1371,13 @@ function ExpenseDialog({
               allowFixed={form.mode !== 'itemized'}
               percentPlaceholder="e.g. 10"
             />
+              </div>
+            ) : null}
           </div>
 
-          {form.mode === 'itemized' ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-700">Line items</p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((current) => ({
-                      ...current,
-                      lines: [
-                        ...current.lines,
-                        {
-                          description: '',
-                          amount: '',
-                          consumerIds: people.map((p) => p.id),
-                          gstPercent: '',
-                          scPercent: '',
-                        },
-                      ],
-                    }))
-                  }
-                  className="text-sm font-medium text-brand-700 hover:text-brand-800"
-                >
-                  + Add line
-                </button>
-              </div>
-              {lines.map((line, index) => (
-                <div key={index} className="rounded-xl border border-slate-200 p-3">
-                  <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
-                    <input
-                      value={line.description}
-                      onChange={(event) => updateLine(index, { description: event.target.value })}
-                      placeholder={`Item ${String(index + 1)}`}
-                      aria-label={`Line item ${String(index + 1)} description`}
-                      className="rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                    />
-                    <input
-                      value={line.amount}
-                      onChange={(event) => updateLine(index, { amount: event.target.value })}
-                      inputMode="decimal"
-                      placeholder="₹ amount"
-                      aria-label={`Line item ${String(index + 1)} amount`}
-                      className="rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((current) => ({
-                          ...current,
-                          lines:
-                            current.lines.length === 1
-                              ? current.lines
-                              : current.lines.filter((_, at) => at !== index),
-                        }))
-                      }
-                      disabled={lines.length === 1}
-                      className="rounded-lg px-2 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                    <label className="block text-xs font-medium text-slate-600">
-                      GST % (optional)
-                      <input
-                        value={line.gstPercent}
-                        onChange={(event) => updateLine(index, { gstPercent: event.target.value })}
-                        inputMode="decimal"
-                        placeholder="Bill rate"
-                        aria-label={`Line item ${String(index + 1)} GST percentage`}
-                        className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                      />
-                    </label>
-                    <label className="block text-xs font-medium text-slate-600">
-                      Service % (optional)
-                      <input
-                        value={line.scPercent}
-                        onChange={(event) => updateLine(index, { scPercent: event.target.value })}
-                        inputMode="decimal"
-                        placeholder="Bill rate"
-                        aria-label={`Line item ${String(index + 1)} service-charge percentage`}
-                        className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-card px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                      />
-                    </label>
-                  </div>
-                  <div className="mt-2">
-                    <p className="text-xs font-medium text-slate-600">Consumers</p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      {people.map((person) => {
-                        const checked = line.consumerIds.includes(person.id)
-                        return (
-                          <label
-                            key={person.id}
-                            className="inline-flex items-center gap-1.5 text-xs text-slate-700"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleLineConsumer(index, person.id)}
-                              className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                            />
-                            {person.name}
-                          </label>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <p className="text-xs text-slate-500">
-                Line items total (base): {lineBasePaise === null ? '—' : rupee(lineBasePaise)}
-              </p>
-            </div>
-          ) : null}
-
-          {form.mode !== 'itemized' ? (
-            <fieldset>
-              <legend className="text-sm font-medium text-slate-700">Participants</legend>
-              <div className="mt-2 flex flex-wrap gap-3">
-                {people.map((person) => {
-                  const checked = selected.includes(person.id)
-                  return (
-                    <label
-                      key={person.id}
-                      className="inline-flex items-center gap-2 text-sm text-slate-700"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleSelected(person.id)}
-                        className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                      />
-                      {person.name}
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-          ) : null}
-
-          {form.mode === 'exact' ? (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-slate-700">Exact share per participant (₹)</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {selected.map((id) => (
-                  <label key={id} className="block text-sm text-slate-700">
-                    {personName(people, id)}
-                    <input
-                      value={form.exactAmounts[id] ?? ''}
-                      onChange={(event) =>
-                        patch({
-                          exactAmounts: { ...form.exactAmounts, [id]: event.target.value },
-                        })
-                      }
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-card px-3 py-2.5 text-base shadow-sm transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none sm:text-sm"
-                    />
-                  </label>
-                ))}
-              </div>
-              <p className="text-xs text-slate-500">
-                Entered shares total: {exactEnteredTotal === null ? '—' : rupee(exactEnteredTotal)}
-                {requiredTotalPaise === null ? '' : ` · Bill total: ${rupee(requiredTotalPaise)}`}
-              </p>
-            </div>
-          ) : null}
-
           {preview.ok ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <p className="text-sm font-medium text-slate-700">Share preview</p>
+            <div className="rounded-xl bg-slate-50 px-4 py-3">
+              <p className="text-sm font-medium text-slate-700">Each person’s share</p>
               <ul className="mt-2 space-y-1">
                 {preview.input.participants.map((id) => (
                   <li key={id} className="flex items-center justify-between gap-3 text-xs text-slate-600">
@@ -1280,45 +1388,36 @@ function ExpenseDialog({
                   </li>
                 ))}
               </ul>
+              <p className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-500">
+                Base {rupee(preview.prepared.baseAmountPaise)} · GST{' '}
+                {rupee(preview.prepared.gstAmountPaise)} · Service{' '}
+                {rupee(preview.prepared.serviceChargeAmountPaise)}
+              </p>
+              {preview.prepared.gstParts !== null ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  CGST {rupee(preview.prepared.gstParts.cgstPaise)} · SGST{' '}
+                  {rupee(preview.prepared.gstParts.sgstPaise)} · IGST{' '}
+                  {rupee(preview.prepared.gstParts.igstPaise)}
+                </p>
+              ) : null}
             </div>
           ) : null}
-
-          <div
-            id="expense-sum-check"
-            className={`rounded-xl border px-4 py-3 text-sm ${
-              preview.ok
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                : 'border-amber-200 bg-amber-50 text-amber-900'
-            }`}
-            aria-live="polite"
-          >
-            {preview.ok ? (
-              <div>
-                <p className="font-medium">
-                  Live sum check: OK · Total {rupee(preview.prepared.totalPaise)}
-                </p>
-                <p className="mt-1 text-xs">
-                  Base {rupee(preview.prepared.baseAmountPaise)} · GST{' '}
-                  {rupee(preview.prepared.gstAmountPaise)} · Service{' '}
-                  {rupee(preview.prepared.serviceChargeAmountPaise)} · Shares sum to total.
-                </p>
-                {preview.prepared.gstParts !== null ? (
-                  <p className="mt-1 text-xs">
-                    GST split: CGST {rupee(preview.prepared.gstParts.cgstPaise)} · SGST{' '}
-                    {rupee(preview.prepared.gstParts.sgstPaise)} · IGST{' '}
-                    {rupee(preview.prepared.gstParts.igstPaise)}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <p>
-                <span className="font-medium">Live sum check:</span> {preview.message}
-              </p>
-            )}
-          </div>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="shrink-0 border-t border-slate-200 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div id="expense-sum-check" aria-live="polite" className="text-sm text-slate-600">
+            {preview.ok ? (
+              <p className="flex items-baseline justify-between gap-3">
+                <span>Total</span>
+                <span className="text-lg font-semibold text-slate-900 tabular-nums">
+                  {rupee(preview.prepared.totalPaise)}
+                </span>
+              </p>
+            ) : (
+              <p>{preview.message}</p>
+            )}
+          </div>
+          <div className="mt-3 flex gap-2 sm:justify-end">
           <button
             type="button"
             onClick={onClose}
@@ -1331,11 +1430,41 @@ function ExpenseDialog({
             disabled={busy || !preview.ok}
             className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            {busy ? 'Saving…' : expense ? 'Save changes' : 'Save expense'}
+            {busy ? 'Saving…' : 'Save'}
           </button>
+          </div>
         </div>
       </form>
     </dialog>
+  )
+}
+
+/** A name that toggles; a real checkbox keeps keyboard and screen-reader support. */
+function PersonChip({
+  name,
+  checked,
+  onChange,
+}: {
+  name: string
+  checked: boolean
+  onChange: () => void
+}) {
+  return (
+    <label
+      className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm transition ${
+        checked
+          ? 'border-brand-400 bg-brand-50 text-brand-800'
+          : 'border-slate-300 bg-card text-slate-600'
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="h-4 w-4 shrink-0 accent-brand-600"
+      />
+      <span className="min-w-0 break-words">{name}</span>
+    </label>
   )
 }
 
@@ -1361,7 +1490,7 @@ function TaxFields({
   percentPlaceholder: string
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 p-3">
+    <div>
       <p className="text-sm font-medium text-slate-700">{label}</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-[12rem_1fr]">
         <label className="block text-xs font-medium text-slate-600">
